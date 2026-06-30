@@ -28,31 +28,38 @@ export default function TailorWorkspace() {
     { num: 4, label: 'Review & Apply' },
   ];
 
+  const [company, setCompany] = useState('');
+  const [role, setRole] = useState('');
+
   const handleTailor = async () => {
     if (!analysis) return;
     
     setIsTailoring(true);
     
     try {
-      // Mock API delay for AI generation
-      await new Promise(resolve => setTimeout(resolve, 3000));
-      
-      const mockTailoredContent = `John Doe\nSoftware Engineer | j.doe@email.com\n\nSUMMARY\nResults-driven Software Engineer with 5+ years of experience specializing in React, Node.js, and modern web architectures. Proven ability to translate business requirements into scalable, high-performance applications. Adept at agile methodologies and cross-functional team collaboration.\n\nEXPERIENCE\nSenior Developer | TechCorp | 2021 - Present\n- Architected and developed a high-traffic e-commerce platform using React and Next.js, improving page load speeds by 40%.\n- Implemented responsive, mobile-first UI components, increasing mobile user engagement by 25%.\n- Mentored junior developers and led weekly code reviews to ensure code quality and best practices.\n- Integrated RESTful APIs and GraphQL to streamline data fetching and state management across the application.\n\nSKILLS\nFrontend: React, Next.js, TypeScript, Tailwind CSS, Redux\nBackend: Node.js, Express, PostgreSQL, MongoDB\nTools: Git, Docker, AWS, Webpack, Jest`;
-      
-      const mockCoverLetter = `Dear Hiring Manager,\n\nI am writing to express my strong interest in the Software Engineer position at your company. With a solid foundation in modern web development and a passion for building intuitive, scalable applications, I am confident in my ability to contribute effectively to your team.\n\nIn my recent role at TechCorp, I led the frontend development of a critical e-commerce platform using React and Next.js. My focus on performance optimization and user experience resulted in a 40% improvement in page load speeds and a significant increase in mobile engagement. I thrive in collaborative, agile environments and am dedicated to continuous learning and implementing best practices.\n\nI am particularly drawn to your company's innovative approach and the opportunity to work on challenging projects that make an impact. I look forward to the possibility of discussing how my skills and experiences align with your needs.\n\nThank you for considering my application.\n\nSincerely,\nJohn Doe`;
-
-      setTailoredResume({
-        content: mockTailoredContent,
-        changesLog: [
-          { original: "Built websites using React", new: "Architected and developed a high-traffic e-commerce platform using React and Next.js" },
-          { original: "Worked on UI components", new: "Implemented responsive, mobile-first UI components, increasing mobile user engagement by 25%" }
-        ]
+      const response = await fetch('/api/tailor', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Gemini-Key': useStore.getState().settings?.geminiApiKey || ''
+        },
+        body: JSON.stringify({
+          resumeText: masterResume.content || '',
+          jdText: currentJD,
+          analysis,
+          company: company || 'Target Company',
+          role: role || 'Target Role'
+        })
       });
-      
-      setCoverLetter(mockCoverLetter);
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Failed to tailor resume');
+
+      setTailoredResume(data.tailoredResume);
+      setCoverLetter(data.coverLetter);
       toast.success('Resume tailored successfully!');
     } catch (error) {
-      toast.error('Failed to tailor resume');
+      toast.error(error.message || 'Failed to tailor resume');
     } finally {
       setIsTailoring(false);
     }
@@ -61,8 +68,8 @@ export default function TailorWorkspace() {
   const handleApplyOnNaukri = () => {
     // Record to history
     addToHistory({
-      jobTitle: 'Software Engineer', // Mock, would extract from JD
-      company: 'Target Company',
+      jobTitle: role || 'Software Engineer',
+      company: company || 'Target Company',
       score: analysis?.score || 0,
       status: 'queued'
     });
@@ -124,6 +131,7 @@ export default function TailorWorkspace() {
           <AnimatePresence mode="popLayout">
             {!analysis && !tailoredResume && (
               <motion.div 
+                key="awaiting"
                 initial={{ opacity: 0 }} 
                 animate={{ opacity: 1 }} 
                 exit={{ opacity: 0 }}
@@ -141,15 +149,27 @@ export default function TailorWorkspace() {
 
             {analysis && (
               <motion.div
+                key="analysis"
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
                 className="space-y-6"
               >
                 <FitScoreCard />
                 <KeywordAnalysis />
                 
                 {!tailoredResume && (
-                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="card bg-accent-primary/5 border-accent-primary/20">
+                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="card bg-accent-primary/5 border-accent-primary/20 space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-b border-glass pb-4">
+                      <div>
+                        <label className="block text-xs text-text-secondary mb-1">Target Company (Optional)</label>
+                        <input type="text" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="e.g. Google" className="input w-full text-sm h-10" />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-text-secondary mb-1">Target Role (Optional)</label>
+                        <input type="text" value={role} onChange={(e) => setRole(e.target.value)} placeholder="e.g. Software Engineer" className="input w-full text-sm h-10" />
+                      </div>
+                    </div>
                     <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                       <div>
                         <h3 className="font-medium text-text-primary flex items-center gap-2">
@@ -158,8 +178,8 @@ export default function TailorWorkspace() {
                         </h3>
                         <p className="text-sm text-text-secondary mt-1">Generate a customized resume addressing the missing keywords.</p>
                       </div>
-                      <button onClick={handleTailor} className="btn btn-primary w-full sm:w-auto shrink-0 shadow-glow">
-                        Auto-Tailor Resume
+                      <button onClick={handleTailor} disabled={isTailoring} className="btn btn-primary w-full sm:w-auto shrink-0 shadow-glow">
+                        {isTailoring ? 'Tailoring...' : 'Auto-Tailor Resume'}
                       </button>
                     </div>
                   </motion.div>
@@ -169,8 +189,10 @@ export default function TailorWorkspace() {
 
             {tailoredResume && (
               <motion.div
+                key="tailored"
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
                 className="space-y-6"
               >
                 <TailoredPreview />

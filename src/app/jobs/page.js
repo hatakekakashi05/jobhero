@@ -30,24 +30,20 @@ export default function JobsPage() {
     setIsSearching(true);
     
     try {
-      // Mock API call to search jobs
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      const response = await fetch('/api/naukri/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: searchParams.keyword || 'Software Engineer',
+          location: searchParams.location,
+          experience: searchParams.experience
+        })
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Failed to search jobs');
       
-      const mockJobs = Array.from({ length: 12 }).map((_, i) => ({
-        id: `job-${Date.now()}-${i}`,
-        title: ['Frontend Engineer', 'Senior React Developer', 'Full Stack Developer', 'UI Engineer'][Math.floor(Math.random() * 4)],
-        companyName: ['TechCorp', 'Innovate Solutions', 'Global Systems', 'StartupInc'][Math.floor(Math.random() * 4)],
-        location: ['Bangalore', 'Remote', 'Pune', 'Hyderabad'][Math.floor(Math.random() * 4)],
-        experience: `${Math.floor(Math.random() * 3)}-${Math.floor(Math.random() * 5 + 3)} Yrs`,
-        salary: ['10-15 Lacs PA', 'Not disclosed', '15-25 Lacs PA'][Math.floor(Math.random() * 3)],
-        skills: ['React', 'JavaScript', 'HTML/CSS', 'TypeScript', 'Next.js', 'Redux'].sort(() => 0.5 - Math.random()).slice(0, 4),
-        description: 'We are looking for an experienced developer to join our core team. You will be responsible for building high-performance web applications using modern technologies.',
-        postedDate: `${Math.floor(Math.random() * 5 + 1)} days ago`,
-        isEasyApply: Math.random() > 0.5,
-        url: '#'
-      }));
-      
-      setNaukriJobs(mockJobs);
+      setNaukriJobs(data.jobs || []);
     } catch (error) {
       toast.error('Failed to fetch jobs');
     } finally {

@@ -55,24 +55,23 @@ export default function JDInput() {
     setIsAnalyzing(true);
     
     try {
-      // Mock API call to analyze match
-      await new Promise(resolve => setTimeout(resolve, 2500));
+      const response = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          // Pass the user's API key if they set it in settings
+          'X-Gemini-Key': useStore.getState().settings?.geminiApiKey || ''
+        },
+        body: JSON.stringify({
+          resumeText: masterResume.content || '',
+          jdText: currentJD
+        })
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Failed to analyze job description');
       
-      const mockAnalysis = {
-        score: Math.floor(Math.random() * 40) + 50, // 50-90 score
-        skillsMatch: Math.floor(Math.random() * 30) + 60,
-        experienceMatch: Math.floor(Math.random() * 40) + 50,
-        keywordMatch: Math.floor(Math.random() * 20) + 70,
-        summary: "Your background aligns well with the core engineering requirements, but you may need to emphasize cloud infrastructure experience.",
-        matchedKeywords: ['React', 'Node.js', 'TypeScript', 'REST APIs', 'Agile'],
-        missingKeywords: ['AWS', 'Docker', 'Kubernetes', 'GraphQL'],
-        recommendations: [
-          { keyword: 'AWS', suggestion: 'Mention your experience deploying the e-commerce app on AWS EC2 in your latest project.' },
-          { keyword: 'Docker', suggestion: 'Highlight how you used Docker for local development environments in your current role.' }
-        ]
-      };
-      
-      setAnalysis(mockAnalysis);
+      setAnalysis(data);
       toast.success('Analysis complete!');
     } catch (error) {
       toast.error('Failed to analyze job description.');

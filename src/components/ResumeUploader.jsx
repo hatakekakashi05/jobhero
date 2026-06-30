@@ -37,29 +37,37 @@ export default function ResumeUploader() {
     }, 150);
 
     try {
-      // Mock parsing for now (In a real app, this calls /api/parse-resume)
-      // We will pretend the API call took some time
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch('/api/parse-resume', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Failed to parse resume');
+
       const fileData = {
         name: file.name,
         size: file.size,
         type: file.type,
         lastModified: file.lastModified,
-        // We'd store a url or base64 here if needed
+        content: data.rawText,
+        metadata: data.metadata,
       };
 
       setMasterResume(fileData);
       
-      // Mock parsed sections
-      setParsedSections({
-        personal: true,
-        summary: true,
-        experience: true,
-        education: true,
-        skills: true,
-        projects: false,
-      });
+      const sectionsDetected = {
+        personal: true, // Assuming personal info is always partially detected by ATS
+        summary: !!data.sections?.summary,
+        experience: !!data.sections?.experience,
+        education: !!data.sections?.education,
+        skills: !!data.sections?.skills,
+        projects: !!data.sections?.projects,
+      };
+      setParsedSections(sectionsDetected);
 
       setUploadProgress(100);
       toast.success('Resume uploaded and parsed successfully!');

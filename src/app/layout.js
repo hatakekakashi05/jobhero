@@ -20,11 +20,14 @@ export const metadata = {
   description: 'Automate your job search with AI. JobHero tailors your resume to specific job descriptions and manages your applications seamlessly.',
 };
 
+import AutoApplyWorker from '@/components/AutoApplyWorker';
+
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`}>
       <body>
         <Navbar />
+        <AutoApplyWorker />
         <main className="page-wrapper">
           <div className="main-content">
             {children}

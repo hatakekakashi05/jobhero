@@ -13,24 +13,48 @@ export default function DownloadButton() {
   if (!tailoredResume || isTailoring) return null;
 
   const handleDownload = async (format) => {
+    if (format === 'pdf') {
+      toast.error('PDF generation is not supported yet. Please download as DOCX.');
+      return;
+    }
+
     setIsGenerating(true);
     
     try {
-      // Simulate DOCX generation via API
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      const response = await fetch('/api/generate-doc', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          content: tailoredResume.content,
+          type: 'resume'
+        })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to generate document');
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Tailored_Resume.docx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
       
-      // In reality, this would hit /api/generate-doc
-      // and trigger a file download blob
-      const mockFileSize = Math.floor(Math.random() * 100) + 150; // 150-250KB
-      setFileSize(mockFileSize);
+      const kbSize = Math.round(blob.size / 1024);
+      setFileSize(kbSize);
       
-      if (mockFileSize > 300) {
+      if (kbSize > 300) {
         toast.warning('File size is over 300KB. Some ATS might have issues.');
       }
       
-      toast.success(`Resume downloaded as ${format.toUpperCase()}`);
+      toast.success(`Resume downloaded as DOCX`);
     } catch (error) {
-      toast.error('Failed to generate document');
+      toast.error(error.message || 'Failed to generate document');
     } finally {
       setIsGenerating(false);
     }

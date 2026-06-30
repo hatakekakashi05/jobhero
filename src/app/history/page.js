@@ -20,8 +20,8 @@ export default function HistoryPage() {
 
   const handleExport = async () => {
     setIsExporting(true);
-    setTimeout(() => {
-      // Mock CSV generation
+    
+    try {
       const headers = ['Date', 'Job Title', 'Company', 'Fit Score', 'Status'];
       const csvContent = [
         headers.join(','),
@@ -43,9 +43,10 @@ export default function HistoryPage() {
       link.click();
       document.body.removeChild(link);
       
-      setIsExporting(false);
       toast.success('Exported to CSV');
-    }, 1000);
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   // Stats

@@ -39,8 +39,27 @@ export default function SettingsPage() {
     
     setIsTestingNaukri(true);
     try {
-      // Mock login process
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      const response = await fetch('/api/naukri/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: localSettings.naukriCredentials.email,
+          password: localSettings.naukriCredentials.encryptedPassword
+        })
+      });
+
+      const data = await response.json();
+      
+      if (!response.ok) {
+        if (data.reason === 'captcha') {
+          toast.error('Naukri requires a CAPTCHA. Manual login needed.');
+        } else if (data.reason === 'otp_required') {
+          toast.error('Naukri requires an OTP. Please disable 2FA for automation.');
+        } else {
+          toast.error(`Login failed: ${data.reason || data.error || 'Check credentials.'}`);
+        }
+        return;
+      }
       
       setNaukriAuth({
         isLoggedIn: true,
@@ -50,7 +69,7 @@ export default function SettingsPage() {
       
       toast.success('Successfully connected to Naukri!');
     } catch (error) {
-      toast.error('Failed to connect. Please check credentials.');
+      toast.error('Failed to connect to backend.');
     } finally {
       setIsTestingNaukri(false);
     }
